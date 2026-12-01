@@ -1,14 +1,14 @@
 ---
 title: DNS
-description: Configure DNS zones and name servers, and troubleshoot resolver-related DNSBL failures.
+description: Configure custom DNS records and choose the name servers your nodes use.
 ---
 
 # DNS
 
-A network's DNS configuration has two separate parts:
+Netsody runs a local DNS resolver on every node with DNS integration enabled. This gives you one place to control name resolution across your network: create the names your services use and decide which DNS servers answer queries for internal and public domains.
 
-- **Zones** contain records that members answer authoritatively. A configured zone owns its whole namespace, so names without records do not fall through to public DNS.
-- **Name servers** receive forwarded queries for their configured domains. Several name servers that declare the same domain form that domain's failover list in declaration order.
+- **Zones** let you create custom DNS records. Give internal services memorable names, or point an existing name at your own service instead of using the answer from another DNS server. The local resolver answers from your records and covers the zone's entire domain and subdomains.
+- **Name servers** let you choose which DNS servers handle queries. Keep selected domains on a private DNS server reachable through Netsody, or choose the resolver your nodes should use for other lookups.
 
 Groups scope both zones and name servers. An entry with no groups applies to every member. Otherwise, it applies to nodes that belong to at least one of its groups. This is a membership filter, not a policy that grants network access.
 
