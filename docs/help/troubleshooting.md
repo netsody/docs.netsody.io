@@ -36,6 +36,10 @@ Check:
 - A resource exists for the destination.
 - Access to the resource is allowed for the source group.
 
+## Mail server rejects messages as DNSBL-listed
+
+If Postfix rejections include `Error: open resolver` after a catch-all name server is enabled, the DNSBL queries may be going through a public resolver and receiving a query error rather than a listing response. See [Public resolvers and DNSBLs](../manage/dns.md#public-resolvers-and-dnsbls) for diagnostics and fixes.
+
 ## Local diagnostics
 
 Use `netsody status` to inspect the local agent state and retrieve the device public key. Use `netsody status -v` for technical details, including effective direct-connection exclusions and the network and gateway involved in a route conflict.
