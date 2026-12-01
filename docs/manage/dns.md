@@ -32,12 +32,8 @@ On Linux, the agent registers the `~.` routing domain and enables the default DN
 
 For help with mail servers and other resolver-dependent services, see [Troubleshooting](../help/troubleshooting.md#public-resolvers-as-name-servers-and-dnsbl-open-resolver-errors).
 
-## DNS Integration settings
+## DNS integration on your terms
 
-The **Settings** tab controls how this network uses DNS on its nodes:
+Netsody DNS is optional. Turn it off for a whole network when its nodes should keep working without Netsody hostnames, zones, and name servers. To leave only certain nodes out, exclude their groups instead. Everyone else keeps benefiting from your DNS configuration.
 
-- **DNS Integration:** Turn it off to run this network's nodes without DNS integration. Their devices do not set up the network's node hostnames, zones, or name servers.
-- **Excluded Groups:** Exclude selected groups to turn DNS integration off only for their members. The rest of the network keeps using Netsody DNS.
-- **DNS Domain:** Choose the domain used for this network's node hostnames. Leave it empty to use the built-in default, `netsody.me`.
-
-See [Networks](./networks.md#hostnames-and-dns) for more about node hostnames and network domains.
+Node hostnames use `netsody.me` by default, but you can bring your own domain. Set `nodes.samplecorp.io`, for example, and `gitlab-01` becomes `gitlab-01.nodes.samplecorp.io`. Your Netsody names then fit the naming scheme you already use.
