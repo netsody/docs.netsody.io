@@ -24,13 +24,11 @@ Groups scope both zones and name servers. An entry with no groups applies to eve
 
 ## Split DNS and catch-all name servers
 
-**Split DNS:** A name server with domains handles only queries for those domains. Everything else keeps using the normal resolution paths.
+A name server with one or more domains provides split DNS. Only queries for those domains are forwarded to it. Other queries continue through the resolution paths derived from the host and the rest of the network configuration.
 
-**Catch-all:** A name server without domains becomes the default resolver for every node it applies to. Declaring the root domain `.` has the same effect. Netsody uses it instead of the upstream resolvers derived from the host.
+A name server without domains is a catch-all. Declaring the root domain `.` has the same effect. It becomes the default resolver of every node to which the entry applies and replaces the upstream resolvers that the agent would otherwise derive from the host.
 
-On Linux, this registers the `~.` routing domain and enables the default DNS route on the Netsody link. Other platforms use their native DNS settings.
-
-Without a group filter, the catch-all applies to every member and changes name resolution across the entire network.
+On Linux, the agent registers the `~.` routing domain and enables the default DNS route on the Netsody link. Other platforms use their native DNS configuration mechanisms. Consequently, a catch-all with no groups changes name resolution for every member, not only name resolution within the Netsody network.
 
 For help with mail servers and other resolver-dependent services, see [Troubleshooting](../help/troubleshooting.md#public-resolvers-as-name-servers-and-dnsbl-open-resolver-errors).
 
