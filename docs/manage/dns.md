@@ -10,6 +10,16 @@ Netsody runs a local DNS resolver on every node with DNS integration enabled. Th
 - **Zones** let you create custom DNS records. Give internal services memorable names, or point an existing name at your own service instead of using the answer from another DNS server. The local resolver answers from your records and covers the zone's entire domain and subdomains.
 - **Name servers** let you choose which DNS servers handle queries. Keep selected domains on a private DNS server reachable through Netsody, or choose the resolver your nodes should use for other lookups.
 
+<figure>
+  <img src="/img/dns-zones-list.jpeg" alt="Netsody controller DNS Zones view showing an internal service zone, an Engineering lab zone, and a public GitLab name resolved through the overlay" />
+  <figcaption>Create zones for internal services, restrict a zone to selected groups, or point an existing public name at a service inside your Netsody network.</figcaption>
+</figure>
+
+<figure>
+  <img src="/img/dns-name-servers-list.jpeg" alt="Netsody controller Name Servers view showing a private Active Directory resolver and a Quad9 DoH resolver for all domains" />
+  <figcaption>Send selected domains to your own resolver and handle everything else with the upstream DNS service of your choice.</figcaption>
+</figure>
+
 Groups scope both zones and name servers. An entry with no groups applies to every member. Otherwise, it applies to nodes that belong to at least one of its groups. This is a membership filter, not a policy that grants network access.
 
 ## Split DNS and catch-all name servers
