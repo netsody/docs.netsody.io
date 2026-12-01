@@ -40,9 +40,9 @@ Check:
 
 Use `netsody status` to inspect the local agent state and retrieve the device public key. Use `netsody status -v` for technical details, including effective direct-connection exclusions and the network and gateway involved in a route conflict.
 
-The CLI reaches the agent through its Unix socket or Windows named pipe, using operating-system caller identity rather than a bearer token. If the agent uses a non-default endpoint, pass it with the global option, for example `netsody --daemon-socket /run/netsody/agent.sock status`.
+The CLI reaches the agent through its Unix socket or Windows named pipe, using operating-system caller identity rather than a bearer token. Pass an explicit endpoint with the global option when required, for example `netsody --daemon-socket /run/netsody/agent.sock status`.
 
-Login, network membership changes, exit-node selection, updates, and support-bundle operations require root on Linux and macOS or an elevated caller on Windows. A privilege error is resolved by running the command with `sudo` or from an elevated prompt, not by supplying an API token.
+Login, network membership changes, updates, and support-bundle operations require root on Linux and macOS or an elevated caller on Windows. A privilege error is resolved by running the command with `sudo` or from an elevated prompt, not by supplying an API token.
 
 On desktop systems, the local Netsody UI can also show whether the agent is connected and which networks are active.
 

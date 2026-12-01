@@ -135,38 +135,6 @@ The optional `[dns]` section controls DNS integration independently from local a
 
 Configured hostnames remain visible in status output when DNS integration is off.
 
-## Gateway pools and exit nodes
-
-A route can name a pool of interchangeable gateways with `[[route.gateway]]`. The singular `gw` remains required as the fallback used before a pool selection settles. For example, an exit-node route and its policy can use this form:
-
-```toml
-[[route]]
-dest = "0.0.0.0/0"
-gw = "689a1b9f5efcb861ac67ce185ddb2396444326e12fe1df353731416f5a3a2706"
-groups = ["internet"]
-
-[[route.gateway]]
-pk = "689a1b9f5efcb861ac67ce185ddb2396444326e12fe1df353731416f5a3a2706"
-
-[[route.gateway]]
-pk = "43c4fda1ed1e810a30b141ae2c644465a8e06d15a2a7259e91aaa2112e1d58c7"
-
-[[policy]]
-source_groups = ["desktops"]
-destination_groups = ["internet"]
-```
-
-Each client selects an eligible live gateway by connection class and round-trip time. Hold-down prevents rapid switching, and the client moves to another pool member when the active connection dies.
-
-On Linux, `sudo netsody exit-node` lists the default-route gateways this device may use, including connection type and latency. Select one by overlay IP or short or fully qualified hostname, then restore ordinary routing when finished:
-
-```bash
-sudo netsody exit-node select 10.96.41.45
-sudo netsody exit-node unselect
-```
-
-The selection does not survive an agent restart. While it is active, IPv4 traffic uses the selected gateway, IPv6 is captured or blocked, and DNS queries stay inside Netsody. Activation is refused when the agent cannot keep its own traffic pinned outside the tunnel.
-
 ## Direct-connection exclusions
 
 Use `[[p2p.exclusion]]` for physical destinations that must never receive direct peer traffic. Traffic can still use Super Peers. This replaces the removed agent-level `ignored_physical_routes` setting.
