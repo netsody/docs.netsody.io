@@ -45,7 +45,7 @@ The CLI and Netsody UI control the agent through local IPC, not a loopback TCP l
 
 Use the daemon's `NETSODY_API_SOCKET` environment variable to select another listener endpoint. Pass the global `--daemon-socket <PATH>` option to a CLI command that must connect to that non-default endpoint.
 
-Status-style reads remain available to local users. Privileged operations, including login, network membership changes, exit-node selection, updates, and support bundles, require root on Linux and macOS or an elevated caller on Windows. For example, run `sudo netsody login` on Linux or macOS.
+Status-style reads remain available to local users. Privileged operations, including login, network membership changes, updates, and support bundles, require root on Linux and macOS or an elevated caller on Windows. For example, run `sudo netsody login` on Linux or macOS.
 
 ## Updates
 

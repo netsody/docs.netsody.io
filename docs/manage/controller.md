@@ -7,7 +7,7 @@ description: Understand the role of the Netsody web controller.
 
 The Netsody controller is the central place to configure and view your Netsody network. Use it to manage users, nodes, networks, groups, resources, DNS, and access policies.
 
-Nodes periodically contact the controller to fetch the configuration that is relevant to them. At the same time, they report whether they applied the requested configuration successfully or whether a problem occurred.
+Agents maintain a persistent connection to the controller. Configuration changes reach them through that connection, and they report whether they applied the requested configuration successfully or whether a problem occurred.
 
 ## What the controller manages
 
@@ -29,6 +29,8 @@ The agent creates the local Netsody network interface and establishes peer-to-pe
 Access policies are enforced locally by the agent through an embedded firewall.
 
 A device can locally enable or disable networks. This allows the user to temporarily leave a network from that device without changing the node's membership in the controller.
+
+Each device caches its last valid network configuration. If its controller or other configuration source is unavailable, the device continues operating with that saved configuration, including after an agent restart, until a fresh configuration arrives. The CLI and Netsody UI indicate that this configuration comes from saved state.
 
 ## Basic workflow
 
