@@ -30,7 +30,7 @@ A name server without domains is a catch-all. Declaring the root domain `.` has 
 
 On Linux, the agent registers the `~.` routing domain and enables the default DNS route on the Netsody link. Other platforms use their native DNS configuration mechanisms. Consequently, a catch-all with no groups changes name resolution for every member, not only name resolution within the Netsody network.
 
-For help with mail servers and other resolver-dependent services, see [Troubleshooting](../help/troubleshooting.md#public-resolvers-and-dnsbls).
+For help with mail servers and other resolver-dependent services, see [Troubleshooting](../help/troubleshooting.md#public-resolvers-as-name-servers-and-dnsbl-open-resolver-errors).
 
 ## Scope and disable DNS integration
 

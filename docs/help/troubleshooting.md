@@ -36,11 +36,11 @@ Check:
 - A resource exists for the destination.
 - Access to the resource is allowed for the source group.
 
-## Public resolvers and DNSBLs
+## Public resolvers as name servers and DNSBL open-resolver errors
 
-A catch-all that points to a public resolver can break DNS blocklist (DNSBL) checks on mail servers. The DNSBL provider sees the public resolver's address rather than the mail server's address.
+Using a public resolver as a catch-all name server can cause DNS blocklist (DNSBL) lookups to fail with an `open resolver` error. The DNSBL provider sees the public resolver's address rather than the mail server's address.
 
-Spamhaus refuses queries from public resolvers such as shared public DoH services. Its public mirrors return `127.255.255.254` to report an open-resolver query error. This is not a listing response, but mail servers such as Postfix treat it as a listing and can reject inbound mail with an error such as:
+Spamhaus refuses queries from shared public DNS services, including public DoH resolvers. Its public mirrors return `127.255.255.254` to report this query error. This is not a listing response, but mail servers such as Postfix treat it as a listing and can reject inbound mail with an error such as:
 
 ```text
 554 5.7.1 ... Error: open resolver
