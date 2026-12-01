@@ -36,6 +36,49 @@ Check:
 - A resource exists for the destination.
 - Access to the resource is allowed for the source group.
 
+## Public resolvers as name servers and DNSBL open-resolver errors
+
+Using a public resolver as a catch-all name server can cause DNS blocklist (DNSBL) lookups to fail with an `open resolver` error. The DNSBL provider sees the public resolver's address rather than the mail server's address.
+
+Spamhaus refuses queries from shared public DNS services, including public DoH resolvers. Its public mirrors return `127.255.255.254` to report this query error. This is not a listing response, but mail servers such as Postfix treat it as a listing and can reject inbound mail with an error such as:
+
+```text
+554 5.7.1 ... Error: open resolver
+```
+
+The rejected sender need not be listed in the DNSBL. Split-horizon DNS and other services whose answers depend on the resolver's identity or network location can also return different answers or fail when a catch-all replaces the host's resolver. See [DNS](../manage/dns.md#split-dns-and-catch-all-name-servers) for more about catch-all name servers.
+
+### Diagnose a DNSBL failure
+
+On Linux, inspect the effective DNS configuration:
+
+```bash
+resolvectl status
+```
+
+Check whether the Netsody link has the `~.` routing domain and `DefaultRoute=yes`. Then run Spamhaus's test lookup through the system resolver:
+
+```bash
+dig +short 2.0.0.127.zen.spamhaus.org
+```
+
+Interpret the returned addresses as follows:
+
+| Response | Meaning |
+| --- | --- |
+| `127.255.255.254` | Spamhaus received the query through a public or open resolver. This is an error, not a listing. |
+| `127.0.0.2`, `127.0.0.4`, or `127.0.0.10` | Expected listing responses for this test query. A successful test can return more than one of them. |
+
+See the [Spamhaus return-code guidance](https://www.spamhaus.org/resource-hub/dnsbl/spamhaus-dnsbl-return-codes-technical-update) for the distinction between reputation responses and query errors.
+
+### Fix DNSBL resolution
+
+Use one of these approaches:
+
+1. **Exclude the mail server from the catch-all.** Scope the catch-all to groups that do not contain the mail server. An empty group list applies the entry to every member.
+2. **Add split name servers for the DNSBL domains.** Keep the catch-all, but add name server entries for `zen.spamhaus.org`, `dbl.spamhaus.org`, `dul.dnsbl.sorbs.net`, and each other DNSBL domain the mail server queries. Point these entries at a resolver whose queries originate from an attributable public address, and scope them to the mail server's group. The split entries direct these queries away from the public catch-all resolver.
+3. **Use Spamhaus DQS with a key.** Configure the [Spamhaus Data Query Service](https://www.spamhaus.com/data-access/free-data-query-service) according to the provider's instructions instead of using its public mirrors through a public resolver.
+
 ## Local diagnostics
 
 Use `netsody status` to inspect the local agent state and retrieve the device public key. Use `netsody status -v` for technical details, including effective direct-connection exclusions and the network and gateway involved in a route conflict.
