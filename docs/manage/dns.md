@@ -32,8 +32,12 @@ On Linux, the agent registers the `~.` routing domain and enables the default DN
 
 For help with mail servers and other resolver-dependent services, see [Troubleshooting](../help/troubleshooting.md#public-resolvers-as-name-servers-and-dnsbl-open-resolver-errors).
 
-## Scope and disable DNS integration
+## DNS Integration settings
 
-The network's DNS settings can disable DNS integration for every member or only for members of selected groups. The agent's local `[dns] disabled` setting overrides both the network-wide setting and the group-level setting in either direction.
+The **Settings** tab controls how this network uses DNS on its nodes:
 
-See [Networks](./networks.md#hostnames-and-dns) for the network settings and [Agent Configuration](../reference/agent-configuration.mdx#dns) for the local override. Disabling DNS integration also disables the network's zones, name servers, and Netsody hostname resolution on the affected node.
+- **DNS Integration:** Turn it off to run this network's nodes without DNS integration. Their devices do not set up the network's node hostnames, zones, or name servers.
+- **Excluded Groups:** Exclude selected groups to turn DNS integration off only for their members. The rest of the network keeps using Netsody DNS.
+- **DNS Domain:** Choose the domain used for this network's node hostnames. Leave it empty to use the built-in default, `netsody.me`.
+
+See [Networks](./networks.md#hostnames-and-dns) for more about node hostnames and network domains.
