@@ -79,8 +79,6 @@ Use one of these approaches:
 2. **Add split name servers for the DNSBL domains.** Keep the catch-all, but add name server entries for `zen.spamhaus.org`, `dbl.spamhaus.org`, `dul.dnsbl.sorbs.net`, and each other DNSBL domain the mail server queries. Point these entries at a resolver whose queries originate from an attributable public address, and scope them to the mail server's group. The split entries direct these queries away from the public catch-all resolver.
 3. **Use Spamhaus DQS with a key.** Configure the [Spamhaus Data Query Service](https://www.spamhaus.com/data-access/free-data-query-service) according to the provider's instructions instead of using its public mirrors through a public resolver.
 
-Configuring the mail server to ignore `127.255.255.0/24` can let mail through, but it disables the affected DNSBL check rather than fixing name resolution.
-
 ## Local diagnostics
 
 Use `netsody status` to inspect the local agent state and retrieve the device public key. Use `netsody status -v` for technical details, including effective direct-connection exclusions and the network and gateway involved in a route conflict.
