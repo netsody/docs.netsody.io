@@ -30,7 +30,7 @@ Access policies are enforced locally by the agent through an embedded firewall.
 
 A device can locally enable or disable networks. This allows the user to temporarily leave a network from that device without changing the node's membership in the controller.
 
-Each device caches its last valid network configuration. If its controller or other configuration source is unavailable, the device continues operating with that saved configuration, including after an agent restart, until a fresh configuration arrives. The CLI and Netsody UI indicate that this configuration comes from saved state.
+Each device caches its last valid network configuration. If its controller is unavailable, the device continues operating with that saved configuration, including after an agent restart, until a fresh configuration arrives. The CLI and Netsody UI indicate that this configuration comes from saved state.
 
 ## Basic workflow
 
