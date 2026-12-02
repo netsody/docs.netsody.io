@@ -55,7 +55,7 @@ The controller does not resolve a domain target to assign a static overlay-conta
 - Every overlay candidate is discarded.
 - The proxy selects the first external candidate.
 - A mixed answer therefore never causes the proxy to dial an overlay candidate.
-- If every candidate is inside the overlay, the proxy establishes no connection and returns a prompt backend-resolution failure, including the existing appropriate HTTP backend error behavior.
+- If every candidate is inside the overlay, the proxy establishes no connection and returns a prompt backend-resolution failure. For HTTP exposures, the request receives the existing backend error response instead of waiting for a connection timeout.
 
 This is DNS candidate filtering, not a new general TCP retry or failover policy for external addresses. The proxy checks only the exposure's own network CIDR. It does not share the agent's multi-network operating-system routing view.
 
