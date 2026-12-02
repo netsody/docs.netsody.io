@@ -35,6 +35,49 @@ Check:
 - Linux IP forwarding and NAT are enabled on the gateway.
 - A resource exists for the destination.
 - Access to the resource is allowed for the source group.
+- The resource has no `resource_inside_overlay` configuration problem.
+- The destination is not wholly contained in another locally active overlay on the affected agent.
+- For a domain resource, at least one current answer is outside every locally active overlay.
+
+### Check the numeric destination boundary
+
+The complete overlay CIDR is reserved for nodes, including currently free or unassigned addresses. A numeric destination is invalid when its entire range is contained in the overlay. A bare address is treated as a host prefix.
+
+With overlay `10.0.0.0/24`, use these distinctions:
+
+| Destination | Result | Interpretation |
+| --- | --- | --- |
+| `10.0.0.42` or `10.0.0.42/32` | Invalid | Contained host address, even if unassigned. |
+| `10.0.0.128/25` | Invalid | Contained subnet. |
+| `10.0.0.0/24` | Invalid | CIDR equal to the overlay. |
+| `192.168.50.0/24` | Valid | Disjoint destination. |
+| `10.0.0.0/16` | Valid | Supernet containing the overlay. |
+| `0.0.0.0/0` | Valid | Default-route supernet used for exit-node behavior. |
+
+This is not a prohibition on every overlap. Supernets remain valid, including `0.0.0.0/0`. Keep external virtual-machine, container, and other resource destinations outside overlay ranges; node addresses remain reserved for nodes.
+
+An enabled stored resource with `resource_inside_overlay` is not delivered to nodes. Other resources are still applied. Correct its destination, disable it, or delete it. Correcting an external destination generally means choosing a disjoint resource range. A supernet is appropriate only when its broader routing behavior, such as exit-node routing, is intended. Netsody does not migrate the destination automatically. A disabled invalid resource remains dormant, but its destination must be corrected before it can be re-enabled.
+
+See [Numeric destinations](../manage/resources.md#numeric-destinations) and [stored problems](../manage/resources.md#controller-validation-and-stored-problems) for the complete boundary and controller behavior.
+
+### Check multi-network and DNS behavior
+
+An agent checks numeric and resolved domain-resource destinations against all locally active overlays. Joining another network can therefore make an existing resource inert only on that agent if the destination is wholly contained in the new overlay. Check recently joined networks and their CIDRs. Leaving the conflicting network or correcting the resource can restore it.
+
+For a domain resource, mixed DNS answers use only external addresses for resource-derived routes, permissions, and forwarding. Overlay-only answers create no such resource state. The agent still returns the original DNS response to the client. Direct traffic to an overlay answer follows normal node routes and node policies instead of resource policy. A later external DNS answer can restore resource behavior without an edit, and this runtime filtering does not create a persistent `resource_inside_overlay` problem. See [Domain resources and DNS](../manage/resources.md#domain-resources-and-dns).
+
+## Service exposure cannot reach its backend
+
+Open the service exposure and check both its configuration problems and **Proxy Status**.
+
+- `service_exposure_backend_inside_overlay` means an enabled stored numeric resource target is inside the exposure network's overlay. The exposure is not sent to the proxy. Correct the target, switch to a direct node backend when intentionally exposing a node, or disable or delete the exposure. Other exposures remain applicable.
+- A numeric target beneath `0.0.0.0/0` or another supernet receives no exception. For example, target `10.0.0.42` is invalid in overlay `10.0.0.0/24` even though the default-route resource itself is valid.
+- A current proxy independently rejects an overlay-contained numeric target and reports a per-exposure `error` with a cause. Correct the target rather than waiting for the status to change from `pending`.
+- If the proxy reports that `network_cidr` is missing, the controller is older than the proxy contract requires. The current proxy fails closed for resource-backed exposures in this pairing. Upgrade to compatible controller and proxy releases, with the compatible controller upgraded before the proxy. Direct node backends are unaffected by the missing field.
+
+For a domain resource backend, the proxy discards every resolved address inside the exposure's own overlay and uses the first external candidate. If all candidates are overlay addresses, it dials nothing and returns a prompt backend-resolution failure. Change the backend DNS answer so it includes an external address, or select an appropriate external target. The exposure can recover when DNS changes without an exposure edit. This runtime failure does not create a persistent static configuration problem or proxy configuration error.
+
+An older proxy does not provide this dynamic DNS-candidate protection. Review [Controller and proxy rollout](../manage/service-exposures.md#controller-and-proxy-rollout) and [Domain backend targets at runtime](../manage/service-exposures.md#domain-backend-targets-at-runtime) for the compatibility and recovery behavior.
 
 ## Public resolvers as name servers and DNSBL open-resolver errors
 

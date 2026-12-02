@@ -32,9 +32,8 @@ The range must not overlap with:
 
 - The local LANs used by participating devices.
 - Other Netsody networks used by the same devices.
-- Private networks reachable through Netsody resources.
 
-Overlapping subnets can make resources ambiguous and can prevent traffic from reaching the intended destination.
+Normally, use a separate range for private networks reachable through resources. Overlapping subnets can make resources ambiguous and can prevent traffic from reaching the intended destination. Resource destinations may also be intentional supernets of the overlay, including `0.0.0.0/0` for an exit node, but must not lie wholly inside it. See [Overlay address boundaries](./resources.md#overlay-address-boundaries).
 
 The last usable address before the broadcast address is reserved by Netsody and must not be assigned to a node.
 
