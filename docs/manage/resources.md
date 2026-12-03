@@ -48,7 +48,7 @@ Resources require explicit policies. A node does not gain access only because it
 
 An overlay CIDR is reserved for node addresses. A numeric resource destination must not lie wholly inside that CIDR, even when some or all of the affected addresses have not been assigned to nodes. Node addresses are not interchangeable with virtual-machine, container, or other external resource destinations.
 
-Use a separate, non-overlay range for those external systems and make sure the selected gateway can reach it. Netsody does not automatically migrate an existing resource to another destination. To publish a service on a node through the public reverse proxy, use a [direct node backend](./service-exposures.md#backend-types) instead of a resource targeting the node's overlay address.
+Use a separate, non-overlay range for those external systems and make sure the selected gateway can reach it. Netsody does not automatically migrate an existing resource to another destination.
 
 ### Numeric destinations
 
@@ -68,7 +68,7 @@ For example, with overlay CIDR `10.0.0.0/24`:
 
 Two CIDRs in the same address family are either disjoint or one wholly contains the other. There is no additional partial-overlap case. The rule is therefore not "any overlap is prohibited": disjoint destinations and supernets remain valid.
 
-In particular, `0.0.0.0/0` remains valid for an exit node. It can route traffic for otherwise external destinations through the selected gateway, subject to the resource's policies and the node's routing configuration. The default route does not permit selecting an overlay address as a [service-exposure backend](./service-exposures.md#overlay-boundary-for-resource-backends).
+In particular, `0.0.0.0/0` remains valid for an exit node. It can route traffic for otherwise external destinations through the selected gateway, subject to the resource's policies and the node's routing configuration.
 
 The same containment rule applies to every numeric address family supported by the component. It does not add IPv6 dataplane support where that support is otherwise absent.
 
@@ -134,4 +134,4 @@ If resource traffic does not work, check:
 - For a domain resource, at least one current external DNS answer is usable for resource state.
 - The destination does not create another local or Netsody network route conflict.
 
-See [Troubleshooting](../help/troubleshooting.md#resource-is-unreachable) for remediation and DNS recovery details. For public reverse-proxy backends, see [Service Exposures](./service-exposures.md).
+See [Troubleshooting](../help/troubleshooting.md#resource-is-unreachable) for remediation and DNS recovery details.

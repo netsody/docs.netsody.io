@@ -37,7 +37,6 @@ const sidebars = {
         'manage/groups',
         'manage/policies',
         'manage/resources',
-        'manage/service-exposures',
         'manage/dns',
         'manage/users',
         'manage/join-keys',
