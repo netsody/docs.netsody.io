@@ -67,6 +67,7 @@ const sidebars = {
       },
       items: [
         'guides/kubernetes',
+        'guides/openwrt',
       ],
     },
     {
