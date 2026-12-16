@@ -97,6 +97,7 @@ const sidebars = {
       },
       items: [
         'help/troubleshooting',
+        'help/mobile-limitations',
       ],
     },
     {
