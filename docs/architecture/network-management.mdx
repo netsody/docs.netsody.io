@@ -20,6 +20,14 @@ Netsody splits responsibilities into two planes:
 
 Each [agent](agent.mdx) pulls only the state relevant to its device, enforces the policies locally, and performs the end-to-end encryption itself.
 
+## What a device receives
+
+The controller sends each device only the part of the network that concerns it: the device itself, the devices it may reach or be reached by, the policies and resources that involve it, and only the DNS zones, name servers, and direct-connection exclusions whose group filter matches it.
+Everything else stays with the controller, so a device does not learn what is served elsewhere in the network, or which nodes and groups exist outside its own view.
+
+Owners and admins can download the complete network configuration as an export.
+The export is a management artifact for the people who manage the network, and devices do not receive it.
+
 ## A central controller is optional
 
 A centralized controller is not required to run a Netsody overlay. The network configuration is a document, and a device can obtain it from:
