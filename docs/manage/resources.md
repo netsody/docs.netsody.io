@@ -57,4 +57,3 @@ If resource traffic does not work, check:
 - The gateway can reach the target destination outside Netsody.
 - A policy allows the source group to use the resource.
 - The destination does not overlap with another local or Netsody network.
-- The source device is not a mobile device that joins several networks. See [Mobile Limitations](../help/mobile-limitations.md).

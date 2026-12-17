@@ -52,7 +52,7 @@ Devices can be part of multiple Netsody networks at the same time. This is usefu
 
 When a device joins multiple networks, make sure the subnet ranges do not overlap.
 
-Mobile devices support resources only for the first enabled network. See [Mobile Limitations](../help/mobile-limitations.md) for the affected platforms and for ways to reach a resource from another network.
+The Netsody apps for Android and iOS/iPadOS select the source address of the tunnel, so nodes, custom routes and resources of every enabled network are reachable. See [Mobile Limitations](../help/mobile-limitations.md) for the restrictions that remain.
 
 ## Related tasks
 
