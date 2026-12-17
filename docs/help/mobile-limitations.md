@@ -7,18 +7,12 @@ description: Platform limitations of the Netsody apps for Android and iOS/iPadOS
 
 The Netsody apps for Android and iOS/iPadOS connect the device through a system VPN service. Some operating system restrictions limit what these apps can do when a device joins several networks, or when Android uses Private DNS.
 
-## Resources for additional networks
+## One tunnel address with several networks
 
-On Android and iOS/iPadOS, resources are supported only for the first enabled network. Resources that belong to another network are ignored. This covers IPv4 address and subnet resources as well as domain resources, because the host routes that a domain resource derives follow the same rule.
+Outgoing traffic of the tunnel uses a single address, the numerically lowest overlay address of the enabled networks. Two restrictions follow:
 
-The VPN interface of the operating system cannot name a gateway for a forwarded subnet, so the system always uses the first address of the interface as the source address. If that address does not belong to the network that owns the resource, delivery fails.
-
-Direct communication with other Netsody nodes works as expected, whatever network they belong to.
-
-To use a resource that belongs to another network:
-
-- Keep only the network that you need enabled on the device.
-- Install the Netsody agent on the system you want to reach, so that it is reachable over its own overlay IP.
+- A program on the device that binds another overlay address explicitly gets no answers on that address. Peers answer the tunnel's address, whichever overlay address they used.
+- Joining or leaving a network can change the tunnel's address. Connections that are open at that moment break.
 
 ## Private DNS on Android
 
