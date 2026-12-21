@@ -19,7 +19,7 @@ The controller pushes configuration changes to agents over a persistent connecti
 - Resources that make private subnets, addresses, or services reachable through gateway nodes.
 - [DNS zones and name servers](./dns.md) that control name resolution on member nodes.
 
-The controller configuration is scoped to known nodes. A device becomes manageable after it has been paired with a Netsody account. For account-paired devices, the controller only provides configuration for networks where the user added that node. A device can also become manageable by joining a network through a join key. For join-key devices, the controller only provides configuration for the network that the join key allowed the node to join.
+The controller configuration is scoped to known nodes. A device becomes manageable after it has been paired with a Netsody account. For account-paired devices, the controller only provides configuration for networks that contain the node. A device can also become manageable by joining a network through a join key. For join-key devices, the controller only provides configuration for the network that the join key allowed the node to join.
 
 ## What remains local
 

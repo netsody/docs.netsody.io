@@ -1,6 +1,6 @@
 ---
 title: Get Started
-description: Create your first Netsody network and connect your first devices.
+description: Connect your first devices to a Netsody network.
 pagination_prev: null
 ---
 
@@ -10,20 +10,9 @@ Sign in to the Netsody controller at [my.netsody.io](https://my.netsody.io/).
 
 If you do not have a Netsody account yet, [contact us](mailto:info@netsody.io).
 
-After signing in, the controller guides you through setting up your first network.
-
-<figure>
-  <img
-    src="/img/first-network-wizard.png"
-    alt="Netsody controller wizard for starting the first network setup"
-    style={{ maxWidth: '900px', width: '100%', borderRadius: '8px' }}
-  />
-  <figcaption>Netsody starts the first network setup with an installation step.</figcaption>
-</figure>
-
 ## Step 1: Install Netsody
 
-Use the installation step in the controller to install Netsody on the first device you want to connect. The controller shows the setup instructions for the selected platform. Netsody is available for Windows, macOS, and Linux.
+Install Netsody on the first device you want to connect. Netsody is available for Windows, macOS, and Linux. The controller's **Create Node** dialog shows the setup instructions for each platform; see [Add a node](manage/nodes.md#add-a-node).
 
 ## Step 2: Pair the device with your account
 
@@ -48,31 +37,7 @@ sudo netsody login
 
 On Windows, run `netsody login` from an elevated prompt instead.
 
-## Step 3: Add the device to your network
-
-After pairing, the controller offers to add the new device to your network. Complete the device setup by clicking **Add Device to Network**.
-
-<figure>
-  <img
-    src="/img/add-paired-device-to-network.png"
-    alt="Netsody controller dialog for adding a paired device to a network"
-    style={{ maxWidth: '900px', width: '100%', borderRadius: '8px' }}
-  />
-  <figcaption>The controller can add a newly paired device to your network.</figcaption>
-</figure>
-
-Your first Netsody network now exists and contains your first device.
-
-<figure>
-  <img
-    src="/img/first-network-dashboard.png"
-    alt="Netsody network dashboard showing one online device"
-    style={{ maxWidth: '900px', width: '100%', borderRadius: '8px' }}
-  />
-  <figcaption>The network dashboard shows the new network and the added device.</figcaption>
-</figure>
-
-## Step 4: Add more devices
+## Step 3: Add more devices
 
 To add another device, open the **Nodes** area of your network and select **Create Node**.
 
@@ -98,13 +63,13 @@ In the create dialog, select **Setup new device**. Choose the platform for the a
 
 Repeat this for each device you want to add to the network.
 
-## Step 5: Verify connectivity
+## Step 4: Verify connectivity
 
 After a device is added to the network, the agent creates a local Netsody network interface and receives its Netsody address.
 
 Once at least two devices are added to the same network, use the Netsody IP addresses and hostnames shown in the **Nodes** area to reach one device from another.
 
-For example, the screenshots above show `heiko-macbook2.netsody.me` with the Netsody IP address `10.14.65.102`. From your second device, ping that hostname:
+For example, the Nodes screenshot above shows `heiko-macbook2.netsody.me` with the Netsody IP address `10.14.65.102`. From your second device, ping that hostname:
 
 ```bash
 second-device:~$ ping heiko-macbook2.netsody.me
@@ -126,6 +91,6 @@ If connectivity does not work, check:
 - The devices use non-overlapping local and Netsody subnets.
 - A policy allows communication between the devices.
 
-Your first Netsody network is now running.
+Your Netsody network is now running.
 
 Continue with [Manage](manage/controller.md) to learn how to manage networks, nodes, users, policies, and resources.
