@@ -5,17 +5,14 @@ description: Install, run, upgrade, and remove Netsody on Alpine Linux with apk 
 
 # Alpine Linux
 
-Netsody supports Alpine Linux 3.22 through 3.25 and `edge` on `x86_64` and `aarch64`.
-The agent is distributed as an unsigned `.apk` package and runs under OpenRC.
-
-Alpine packages are published with the release that adds Alpine support; earlier releases do not include them.
-The behavior below applies to that release.
-In-app update additionally requires an agent release that supports in-app update under OpenRC and a controller that offers Alpine builds; see [Update with the controller](#update-with-the-controller).
+This page documents the coordinated release that adds Alpine support to the agent and the controller.
+That release supports Alpine Linux 3.22 through 3.25 and `edge` on `x86_64` and `aarch64`, and provides the agent and tray UI as unsigned `.apk` packages, OpenRC service management, in-app update through apk, and DNS integration for NetworkManager, openresolv, and plain `/etc/resolv.conf` hosts.
+Earlier releases contain no Alpine packages, and the controller does not offer Alpine builds to nodes running them.
 
 ## Before you start
 
 - Use a host booted with OpenRC.
-- Run the installation and service commands as root.
+- Run the installation and service commands from a root shell.
 
 The packages are unsigned, so install them with `apk add --allow-untrusted`.
 
@@ -29,7 +26,7 @@ The installer detects Alpine, downloads the agent package for the host architect
 curl -sSf https://download.netsody.io/install.sh | sh
 ```
 
-On diskless hosts, the installer passes `--force-non-repository` as well.
+On a diskless host that runs from RAM, the installer passes `--force-non-repository` as well.
 When the script does not run as root, it uses `sudo` or `doas`.
 
 ### Install the package manually
@@ -46,7 +43,7 @@ The path and file name use three placeholders:
 - `<version>` is the release version, for example `1.2.3`.
 - `<apkver>` is the apk package version, for example `1.2.3-r0`.
 
-Release `1.2.3` is published in the `alpine-x86_64/1.2.3/` directory as `netsody_1.2.3-r0_x86_64.apk`; the `alpine-aarch64/1.2.3/` directory holds the `aarch64` file.
+For version `1.2.3`, the `alpine-x86_64/1.2.3/` directory holds `netsody_1.2.3-r0_x86_64.apk`; the `alpine-aarch64/1.2.3/` directory holds the `aarch64` file.
 A release candidate `X.Y.Z-rc.N` is packaged as `X.Y.Z_rcN-r0`, so `1.2.3-rc.1` becomes `netsody_1.2.3_rc1-r0_x86_64.apk`.
 
 Install the downloaded package:
@@ -55,7 +52,7 @@ Install the downloaded package:
 apk add --allow-untrusted ./netsody_<apkver>_<arch>.apk
 ```
 
-On diskless hosts that run from RAM, pass `--force-non-repository` as well:
+On a diskless host that runs from RAM, pass `--force-non-repository` as well:
 
 ```sh
 apk add --allow-untrusted --force-non-repository ./netsody_<apkver>_<arch>.apk
@@ -82,33 +79,26 @@ On a default Alpine installation, read the entries in `/var/log/messages`:
 tail -f /var/log/messages
 ```
 
-The package sets the agent's Linux environment defaults in `/etc/conf.d/netsody`.
-Edit that file to override them, then restart the service.
+`/etc/conf.d/netsody` holds environment overrides for the service.
+The package sets the Linux defaults there with the `: ${VAR=default}` idiom, so a value that you assign in the file takes precedence over the default.
+The variables are `NETSODY_UDP_SOCKETS`, `NETSODY_C2D_THREADS`, `NETSODY_D2C_THREADS`, and `NETSODY_TUN_THREADS`; each defaults to `1`.
+Restart the service after editing the file.
 
 ## Upgrade
 
 Netsody publishes no apk repository, so `apk upgrade` does not upgrade the agent.
-Install a newer package with the `apk add --allow-untrusted` command from [Install the package manually](#install-the-package-manually), adding `--force-non-repository` on diskless hosts.
+Install a newer package with the `apk add --allow-untrusted` command from [Install the package manually](#install-the-package-manually), adding `--force-non-repository` on a diskless host.
 The package restarts the service after the upgrade when it was running before, unless the in-app updater deferred the restart so it can restart the agent itself.
 
 ### Update with the controller
 
-In-app update on Alpine needs an agent release that supports in-app update under OpenRC and a controller that offers Alpine builds.
-The agent must also be installed from the `netsody` package.
-When either part is missing, the node cannot install updates in place; reinstall the package as described above.
+In-app update installs the Alpine package through apk while the agent runs under OpenRC.
+It requires an agent installed from the `netsody` package and a controller that offers an Alpine build.
 
-When the controller offers an Alpine build, preview and install it as root:
-
-```sh
-netsody update --check
-netsody update
-```
-
-`--check` previews the offered update without installing it.
-`netsody update` installs the offered build, restarts the agent, and restarts a running tray UI when the update includes the tray UI.
-If no Alpine build is offered, install the newer package as described above.
-
-See the [agent update reference](../reference/agent-configuration.mdx#updates) for the general update behavior.
+See [Updates](../reference/agent-configuration.mdx#updates) for the general update commands, including previewing an offer and selecting a version.
+The reference shows them with `sudo`; run them from a root shell on Alpine.
+The update restarts the agent, and an update that includes the tray UI also restarts a running `netsody-ui`.
+If the controller offers no Alpine build, install the newer package as described above.
 
 ## Remove
 
@@ -126,21 +116,28 @@ To remove those as well:
 rm -rf /etc/netsody
 ```
 
+The `netsody-ui` package does not depend on the `netsody` package, so `apk del netsody` leaves it installed.
+Remove it separately:
+
+```sh
+apk del netsody-ui
+```
+
 ## Tray UI
 
-The Alpine release provides the tray UI as a separate `netsody-ui` package; it is not part of the agent package.
+The tray UI is a separate `netsody-ui` package; it is not part of the agent package.
 Download `netsody-ui_<apkver>_<arch>.apk` from the same `<version>` directory and install it:
 
 ```sh
 apk add --allow-untrusted ./netsody-ui_<apkver>_<arch>.apk
 ```
 
-For example, release `1.2.3` provides `netsody-ui_1.2.3-r0_x86_64.apk`.
+For the same example version, the file is `netsody-ui_1.2.3-r0_x86_64.apk`.
 GNOME needs the AppIndicator extension to show the Netsody tray icon.
 
 ## DNS
 
-The Alpine release adds DNS integration for hosts that use NetworkManager, openresolv, or a plain `/etc/resolv.conf`.
+Netsody integrates with the host's DNS setup on Alpine hosts that use NetworkManager, openresolv, or a plain `/etc/resolv.conf`.
 openresolv is optional.
 
 See [DNS](../manage/dns.md) for zones and name servers.
