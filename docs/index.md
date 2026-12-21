@@ -23,7 +23,7 @@ For use cases and product background, see the [Netsody website](https://netsody.
 
 ## What’s in this documentation?
 
-- [**Get Started**](get-started): Create your first network and connect your first devices.
+- [**Get Started**](get-started): Connect your first devices to a Netsody network.
 - [**Manage**](manage): Manage networks, nodes, users, policies, and resources.
 - [**How Netsody Works**](architecture): Understand the controller, agent, and connectivity model.
 - [**Self-Hosting**](self-hosting): Run the Netsody controller, dashboard, super peer, and supporting services on your own infrastructure.
