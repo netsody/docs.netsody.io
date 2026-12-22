@@ -100,6 +100,13 @@ The reference shows them with `sudo`; run them from a root shell on Alpine.
 The update restarts the agent, and an update that includes the tray UI also restarts a running `netsody-ui`.
 If the controller offers no Alpine build, install the newer package as described above.
 
+Under OpenRC, the in-app update appends the output of apk to `/var/log/netsody/update.log`.
+Read this file when an update fails:
+
+```sh
+tail -n 50 /var/log/netsody/update.log
+```
+
 ## Remove
 
 Remove the agent package:
@@ -133,7 +140,11 @@ apk add --allow-untrusted ./netsody-ui_<apkver>_<arch>.apk
 ```
 
 For the same example version, the file is `netsody-ui_1.2.3-r0_x86_64.apk`.
+On a diskless host, pass `--force-non-repository` as well.
 GNOME needs the AppIndicator extension to show the Netsody tray icon.
+
+The `x86_64` package supports Alpine Linux 3.22 through 3.25 and `edge`.
+The `aarch64` package is built for each release, but has not been tested on a host yet.
 
 ## DNS
 
@@ -144,4 +155,15 @@ See [DNS](../manage/dns.md) for zones and name servers.
 
 ## Known limits
 
-- Restarting Alpine's `nftables` service flushes Netsody's tables. The agent recreates them on its next apply.
+### Restarting the nftables service
+
+Restarting or reloading Alpine's `nftables` service flushes the whole ruleset, including Netsody's tables.
+From then until the agent's next apply, the node has no Netsody packet filter rules.
+The agent checks for missing rules and normally starts that apply itself.
+To make the agent apply its rules again without waiting for that check, restart it:
+
+```sh
+rc-service netsody restart
+```
+
+Avoid restarting or reloading `nftables` while the agent is running.
