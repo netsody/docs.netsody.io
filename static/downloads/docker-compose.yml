@@ -4,7 +4,6 @@ x-common-env: &common-env
 networks:
   netsody-controller:
   netsody-sp:
-  netsody-idp:
 
 services:
   traefik:
@@ -28,55 +27,102 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - traefik_letsencrypt:/letsencrypt
     networks:
-      netsody-controller:
-        aliases:
-          - ${POCKET_ID_DOMAIN:-id.example.com}
-      netsody-sp:
-      netsody-idp:
+      - netsody-controller
+      - netsody-sp
 
-  pocket-id:
-    image: ghcr.io/pocket-id/pocket-id:v2
-    restart: unless-stopped
+  idp-config:
+    image: registry.netsody.io/controller:latest
     profiles:
-      - pocket-id
+      - idp
+    restart: "no"
+    entrypoint: ["/usr/local/bin/idp-config.sh"]
+    command: ["/run/netsody-idp-config"]
     environment:
-      APP_URL: https://${POCKET_ID_DOMAIN:-id.example.com}
-      ENCRYPTION_KEY: ${POCKET_ID_ENCRYPTION_KEY:-}
-      TRUST_PROXY: "${POCKET_ID_TRUST_PROXY:-true}"
-      PUID: "${POCKET_ID_PUID:-1000}"
-      PGID: "${POCKET_ID_PGID:-1000}"
-      MAXMIND_LICENSE_KEY: ${POCKET_ID_MAXMIND_LICENSE_KEY:-}
-    expose:
-      - "1411"
+      IDP_CONFIG_FORCE: ${IDP_CONFIG_FORCE:-0}
+    network_mode: none
     volumes:
-      - pocket_id_data:/app/data
+      - idp_config:/run/netsody-idp-config
+
+  idp-certs:
+    image: registry.netsody.io/controller:latest
+    profiles:
+      - idp
+    restart: "no"
+    entrypoint: ["/usr/local/bin/idp-tls.sh"]
+    command: ["/run/netsody-idp"]
+    environment:
+      IDP_TLS_EXTRA_SANS: ${IDP_TLS_EXTRA_SANS:-}
+      IDP_TLS_FORCE: ${IDP_TLS_FORCE:-0}
+    network_mode: none
+    volumes:
+      - idp_tls:/run/netsody-idp
+
+  dex:
+    image: ghcr.io/dexidp/dex:v2.46.1@sha256:65b72ca0f4b0bf6d4ada84ec21da8851782563404ac7b8f926923d27ceced9ab
+    profiles:
+      - idp
+    restart: unless-stopped
+    command: ["dex", "serve", "/run/netsody-idp-config/config.yaml"]
+    environment:
+      DEX_ISSUER: https://${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}/idp
+      DEX_HTTP_ADDR: 0.0.0.0:5556
+      DEX_GRPC_ADDR: 0.0.0.0:5557
+      DEX_WEB_DIR: /run/netsody-idp-config/web
+      DEX_TLS_CERT: /run/netsody-idp/server.crt
+      DEX_TLS_KEY: /run/netsody-idp/server.key
+      DEX_TLS_CLIENT_CA: /run/netsody-idp/ca.crt
+      DEX_LOG_LEVEL: ${DEX_LOG_LEVEL:-info}
+      DEX_ALLOWED_ORIGINS: ${DEX_ALLOWED_ORIGINS:-[]}
+      DEX_SETUP_URL: "${DEX_SETUP_URL:-}"
+      DEX_ENABLE_PASSWORD_DB: "${DEX_ENABLE_PASSWORD_DB:-true}"
+      DEX_DB_FILE: /var/dex/dex.db
+      DEX_OIDC_CONNECTOR_ID: ${DEX_OIDC_CONNECTOR_ID:-}
+      DEX_OIDC_CONNECTOR_NAME: ${DEX_OIDC_CONNECTOR_NAME:-}
+      DEX_OIDC_ISSUER: ${DEX_OIDC_ISSUER:-}
+      DEX_OIDC_CLIENT_ID: ${DEX_OIDC_CLIENT_ID:-}
+      DEX_OIDC_CLIENT_SECRET: ${DEX_OIDC_CLIENT_SECRET:-}
+      DEX_OIDC_REDIRECT_URI: "https://${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}/idp/callback"
+      DEX_EXPAND_ENV: "false"
+      DEX_SESSIONS_ENABLED: "true"
+      DEX_API_SESSIONS_IDENTITIES_CRUD: "true"
+    volumes:
+      - idp_config:/run/netsody-idp-config:ro
+      - idp_tls:/run/netsody-idp:ro
+      - dex_data:/var/dex
+    depends_on:
+      idp-config:
+        condition: service_completed_successfully
+      idp-certs:
+        condition: service_completed_successfully
     healthcheck:
-      test: ["CMD", "/app/pocket-id", "healthcheck"]
-      interval: 1m30s
-      timeout: 5s
-      retries: 2
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5556/idp/healthz"]
+      interval: 5s
+      timeout: 2s
+      retries: 12
       start_period: 10s
     networks:
-      - netsody-idp
+      - netsody-controller
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.pocket-id.rule=Host(`${POCKET_ID_DOMAIN:-id.example.com}`)"
-      - "traefik.http.routers.pocket-id.entrypoints=websecure"
-      - "traefik.http.routers.pocket-id.tls=true"
-      - "traefik.http.routers.pocket-id.tls.certresolver=letsencrypt"
-      - "traefik.http.routers.pocket-id.service=pocket-id"
-      - "traefik.http.routers.pocket-id.middlewares=pocket-id-cors"
-      - "traefik.http.routers.pocket-id-web.rule=Host(`${POCKET_ID_DOMAIN:-id.example.com}`)"
-      - "traefik.http.routers.pocket-id-web.entrypoints=web"
-      - "traefik.http.routers.pocket-id-web.middlewares=pocket-id-redirect"
-      - "traefik.http.routers.pocket-id-web.service=pocket-id"
-      - "traefik.http.middlewares.pocket-id-cors.headers.accesscontrolallowmethods=GET,POST,OPTIONS"
-      - "traefik.http.middlewares.pocket-id-cors.headers.accesscontrolallowheaders=Authorization,Content-Type,X-Requested-With"
-      - "traefik.http.middlewares.pocket-id-cors.headers.accesscontrolalloworiginlist=https://${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}"
-      - "traefik.http.middlewares.pocket-id-cors.headers.addvaryheader=true"
-      - "traefik.http.middlewares.pocket-id-redirect.redirectscheme.scheme=https"
-      - "traefik.http.middlewares.pocket-id-redirect.redirectscheme.permanent=true"
-      - "traefik.http.services.pocket-id.loadbalancer.server.port=1411"
+      - "traefik.http.routers.netsody-idp.rule=Host(`${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}`) && PathPrefix(`/idp`)"
+      - "traefik.http.routers.netsody-idp.entrypoints=websecure"
+      - "traefik.http.routers.netsody-idp.tls=true"
+      - "traefik.http.routers.netsody-idp.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.netsody-idp.service=netsody-idp"
+      - "traefik.http.routers.netsody-idp.priority=50"
+      - "traefik.http.routers.netsody-idp.middlewares=netsody-idp-no-cache"
+      - "traefik.http.middlewares.netsody-idp-no-cache.headers.customresponseheaders.Cache-Control=no-cache"
+      - "traefik.http.routers.netsody-idp-login.rule=Host(`${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}`) && Method(`POST`) && (Path(`/idp/mfa`) || PathPrefix(`/idp/mfa/`) || PathRegexp(`^/idp/auth/[^/]+/login$`))"
+      - "traefik.http.routers.netsody-idp-login.entrypoints=websecure"
+      - "traefik.http.routers.netsody-idp-login.tls=true"
+      - "traefik.http.routers.netsody-idp-login.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.netsody-idp-login.service=netsody-idp"
+      - "traefik.http.routers.netsody-idp-login.priority=100"
+      - "traefik.http.routers.netsody-idp-login.middlewares=netsody-idp-login-rate-limit"
+      - "traefik.http.middlewares.netsody-idp-login-rate-limit.ratelimit.average=5"
+      - "traefik.http.middlewares.netsody-idp-login-rate-limit.ratelimit.period=1m"
+      - "traefik.http.middlewares.netsody-idp-login-rate-limit.ratelimit.burst=10"
+      - "traefik.http.services.netsody-idp.loadbalancer.server.port=5556"
 
   netsody-controller-db:
     image: postgres:16-alpine
@@ -84,7 +130,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-service-db}
       POSTGRES_USER: ${POSTGRES_USER:-service}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-service-pwd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
       - "127.0.0.1:${NETSODY_CONTROLLER_DB_PORT:-5433}:5432"
     volumes:
@@ -93,11 +139,11 @@ services:
       - netsody-controller
 
   netsody-controller-minio:
-    image: minio/minio:latest
+    image: docker.io/chainguard/minio@sha256:c993248207127cc1e7d551822093bfc1c23b11b23fa27dea9b97544de95571b7
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minio}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minio123}
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
     command: server --console-address ":40091" /data
     ports:
       - "127.0.0.1:${NETSODY_CONTROLLER_MINIO_PORT:-9000}:9000"
@@ -112,30 +158,45 @@ services:
     restart: unless-stopped
     env_file: *common-env
     environment:
-      DATABASE_URL: postgres://${POSTGRES_USER:-service}:${POSTGRES_PASSWORD:-service-pwd}@netsody-controller-db:5432/${POSTGRES_DB:-service-db}
+      DATABASE_URL: postgres://${POSTGRES_USER:-service}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@netsody-controller-db:5432/${POSTGRES_DB:-service-db}
       SWAGGER_BASE_URL: https://${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}
+      CONTROLLER_SECRET_PATH: ${CONTROLLER_SECRET_PATH:?set CONTROLLER_SECRET_PATH=/app/data/controller_secret in .env}
+      EMBEDDED_IDP_ENABLED: ${EMBEDDED_IDP_ENABLED:-true}
+      DEX_ENABLE_PASSWORD_DB: ${DEX_ENABLE_PASSWORD_DB:-true}
+      EMBEDDED_IDP_DEX_URL: http://dex:5556
+      EMBEDDED_IDP_DEX_GRPC_URL: https://dex:5557
+      EMBEDDED_IDP_TLS_CA: /run/netsody-idp/ca.crt
+      EMBEDDED_IDP_TLS_CLIENT_CERT: /run/netsody-idp/client.crt
+      EMBEDDED_IDP_TLS_CLIENT_KEY: /run/netsody-idp/client.key
       S3_ENDPOINT: http://netsody-controller-minio:9000
-      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minio}
-      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minio123}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+      AUDIT_EXPORT_S3_BUCKET: ${AUDIT_EXPORT_S3_BUCKET:-netsody-audit-exports}
       S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
       GEOIP_DB_PATH: ${GEOIP_DB_PATH:-}
       # The Super Peers the controller writes into every network config it serves. Defaults to
       # this stack's own Super Peer so a self-hosted deployment does not silently point its
-      # nodes at the Netsody-hosted ones. Set NETSODY_SUPER_PEERS to list more than one.
-      NETSODY_SUPER_PEERS: ${NETSODY_SUPER_PEERS:-https://${NETSODY_SP_DOMAIN:-sp.example.com}}
+      # nodes at the Netsody-hosted ones. Set SUPER_PEERS to list more than one.
+      SUPER_PEERS: ${SUPER_PEERS:-https://${NETSODY_SP_DOMAIN:-sp.example.com}}
     expose:
       - "8080"
     volumes:
       - netsody_controller_service_data:/app/data
       - netsody_controller_geoip:/geoip:ro
+      - idp_tls:/run/netsody-idp:ro
     depends_on:
-      - netsody-controller-db
-      - netsody-controller-minio
+      netsody-controller-db:
+        condition: service_started
+      netsody-controller-minio:
+        condition: service_started
+      dex:
+        condition: service_healthy
+        required: false
     networks:
       - netsody-controller
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.netsody-controller.rule=Host(`${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}`) && (PathPrefix(`/api`) || PathPrefix(`/api-doc`) || PathPrefix(`/swagger-ui`))"
+      - "traefik.http.routers.netsody-controller.rule=Host(`${NETSODY_CONTROLLER_DOMAIN:-controller.example.com}`) && (PathPrefix(`/api`) || PathPrefix(`/api-doc`) || PathPrefix(`/swagger-ui`) || PathPrefix(`/netsody`))"
       - "traefik.http.routers.netsody-controller.entrypoints=websecure"
       - "traefik.http.routers.netsody-controller.tls=true"
       - "traefik.http.routers.netsody-controller.tls.certresolver=letsencrypt"
@@ -148,6 +209,7 @@ services:
       - "traefik.http.middlewares.netsody-controller-redirect.redirectscheme.scheme=https"
       - "traefik.http.middlewares.netsody-controller-redirect.redirectscheme.permanent=true"
       - "traefik.http.services.netsody-controller.loadbalancer.server.port=8080"
+      - "traefik.http.services.netsody-controller.loadbalancer.server.scheme=h2c"
 
   netsody-controller-geoip:
     image: ghcr.io/maxmind/geoipupdate:v7
@@ -169,10 +231,13 @@ services:
     restart: unless-stopped
     environment:
       NETSODY_DASHBOARD_API_BASE_URL: ${NETSODY_DASHBOARD_API_BASE_URL:-https://controller.example.com/api}
-      NETSODY_DASHBOARD_OIDC_AUTHORITY: ${NETSODY_DASHBOARD_OIDC_AUTHORITY:-https://id.example.com}
-      NETSODY_DASHBOARD_OIDC_CLIENT_ID: ${NETSODY_DASHBOARD_OIDC_CLIENT_ID:-replace-with-pocket-id-controller-client-id}
+      NETSODY_DASHBOARD_OIDC_AUTHORITY: ${NETSODY_DASHBOARD_OIDC_AUTHORITY:-https://controller.example.com/idp}
+      NETSODY_DASHBOARD_OIDC_CLIENT_ID: ${NETSODY_DASHBOARD_OIDC_CLIENT_ID:-netsody-dashboard}
       NETSODY_DASHBOARD_OIDC_SCOPE: ${NETSODY_DASHBOARD_OIDC_SCOPE:-openid profile email}
-      NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL: ${NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL:-https://id.example.com/device}
+      NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL: ${NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL:-https://controller.example.com/idp/device}
+      NETSODY_DASHBOARD_AGENT_CONTROLLER_URL: ${NETSODY_DASHBOARD_AGENT_CONTROLLER_URL:-https://controller.example.com/api}
+      NETSODY_DASHBOARD_AGENT_AUTH_URL: ${NETSODY_DASHBOARD_AGENT_AUTH_URL:-https://controller.example.com/idp}
+      NETSODY_DASHBOARD_AGENT_AUTH_CLIENT_ID: ${NETSODY_DASHBOARD_AGENT_AUTH_CLIENT_ID:-netsody-agent}
     expose:
       - "80"
     depends_on:
@@ -279,4 +344,6 @@ volumes:
   netsody_controller_service_data:
   netsody_controller_geoip:
   netsody_controller_minio_data:
-  pocket_id_data:
+  idp_tls:
+  idp_config:
+  dex_data:
