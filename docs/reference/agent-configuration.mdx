@@ -57,7 +57,7 @@ sudo netsody update --check
 
 Install it with `sudo netsody update`. Use `--version <VERSION>` to select another build from the controller's catalog, and `--reinstall` to install the selected version even when it is already running. The Netsody UI offers the same controller-managed installation flow.
 
-Linux self-installation requires a package-managed installation running under systemd. Windows requires a Netsody service installation. Homebrew installations, controller-less devices, and installations that do not support self-installation are upgraded using their original manual or package-manager flow. Agents no longer poll the public download host for update offers.
+Linux self-installation requires a package-managed installation running under systemd. The coordinated release that adds Alpine support also enables self-installation for Alpine packages running under OpenRC (see [Alpine Linux](../guides/alpine-linux.md)). Windows requires a Netsody service installation. Homebrew installations, controller-less devices, and installations that do not support self-installation are upgraded using their original manual or package-manager flow. Agents no longer poll the public download host for update offers.
 
 ## Options
 

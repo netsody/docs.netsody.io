@@ -66,6 +66,7 @@ const sidebars = {
         slug: '/guides',
       },
       items: [
+        'guides/alpine-linux',
         'guides/kubernetes',
         'guides/openwrt',
       ],
