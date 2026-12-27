@@ -122,6 +122,7 @@ MAIL_LINK_BASE_URL=https://controller.example.com
 EMBEDDED_IDP_EXTRA_REDIRECT_URIS=https://controller.example.com/callback
 NETSODY_DASHBOARD_API_BASE_URL=https://controller.example.com/api
 NETSODY_DASHBOARD_OIDC_AUTHORITY=https://controller.example.com/idp
+NETSODY_DASHBOARD_OIDC_EXTRA_ORIGINS=
 NETSODY_DASHBOARD_OIDC_CLIENT_ID=netsody-dashboard
 NETSODY_DASHBOARD_OIDC_SCOPE="openid profile email"
 NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL=https://controller.example.com/idp/device
@@ -356,11 +357,14 @@ OAUTH_AUDIENCE=<controller-public-client-id>
 OAUTH_AGENT_PATH=https://idp.example.com/.well-known/openid-configuration
 OAUTH_AGENT_AUDIENCE=<agent-public-client-id>
 NETSODY_DASHBOARD_OIDC_AUTHORITY=https://idp.example.com
+NETSODY_DASHBOARD_OIDC_EXTRA_ORIGINS=
 NETSODY_DASHBOARD_OIDC_CLIENT_ID=<controller-public-client-id>
 NETSODY_DASHBOARD_DEVICE_AUTHORIZATION_URL=https://idp.example.com/device
 NETSODY_DASHBOARD_AGENT_AUTH_URL=https://idp.example.com
 NETSODY_DASHBOARD_AGENT_AUTH_CLIENT_ID=<agent-public-client-id>
 ```
+
+Set `NETSODY_DASHBOARD_OIDC_EXTRA_ORIGINS` to space-separated origins when the provider's discovery document names an endpoint on a different host from the issuer.
 
 Start the stack without the embedded IdP profile:
 
