@@ -388,6 +388,10 @@ services for Dex are not started when the `idp` profile is omitted.
 
 ## LDAP or Active Directory Login
 
+Directory login and [LDAP directory sync](#ldap-directory-sync) are independent:
+either works without the other. Login checks credentials through Dex; sync reads
+people and groups into a network through the controller's own connection.
+
 Dex supports LDAP and Active Directory connectors. Add the connector to the
 live Dex configuration in the `idp_config` volume; `idp-config` keeps an existing
 `config.yaml` across updates and writes the current image template beside it as
@@ -511,6 +515,157 @@ connectors:
             groupAttr: member
         nameAttr: cn
 ```
+
+## LDAP Directory Sync
+
+LDAP directory sync pulls users and groups from a generic LDAPv3 directory into
+a network as members and network groups. It uses its own connection configured
+in the dashboard under a network's **Users** page in **User Sync**, and needs no
+Dex connector. Login can stay local, external OIDC, or the
+[LDAP or Active Directory login](#ldap-or-active-directory-login) above.
+Sync supports generic LDAPv3 directories, not Active Directory specific
+attributes, and has no connection test or dry run.
+
+User Sync is a preview feature, disabled by default. Enable it in `.env` for
+every signed-in user of this deployment, or list specific OIDC subjects:
+
+```dotenv
+PREVIEW_USER_SYNC=*
+```
+
+Leave **Bind DN** empty for anonymous reads, or set both **Bind DN** and
+**Bind password** to use a bind account. The defaults are LDAPS on port 636
+with certificate verification, user scope `subtree`, user filter
+`(objectClass=inetOrgPerson)`, ID attribute `entryUUID`, username attribute
+`uid`, email attribute `mail`, display name attribute `cn`, group filter
+`(objectClass=groupOfNames)`, group name attribute `cn`, and group member
+attribute `member`. Set a group base DN only if directory groups should become
+network groups.
+
+### Allow the directory address
+
+By default the controller connects to globally routable addresses only. If the
+directory is on a private network, add its address or range to
+`PROVISIONING_ALLOWED_TARGETS` in `.env`:
+
+```dotenv
+PROVISIONING_ALLOWED_TARGETS=10.20.0.0/16
+```
+
+`PROVISIONING_DENIED_TARGETS` refuses ranges after that; the longest matching
+prefix wins and a deny wins a tie. Apply changed values by recreating the
+controller:
+
+```sh
+docker compose --profile idp up -d
+```
+
+### Plaintext and unverified LDAP
+
+LDAPS and StartTLS verify the directory's certificate by default. Selecting
+plaintext `ldap` or switching certificate verification off is refused unless
+the directory's IP address is in `PROVISIONING_INSECURE_LDAP_TARGETS`, for
+example:
+
+```dotenv
+PROVISIONING_INSECURE_LDAP_TARGETS=10.20.5.10
+```
+
+The variable takes a comma-separated list of IP addresses or CIDR networks and
+is empty by default, so plaintext LDAP and unverified certificates stay off
+until an operator names the destination. It is separate from
+`PROVISIONING_INSECURE_HTTP_TARGETS`; an entry in the HTTP list does not release
+LDAP, and a hostname other than `localhost` or a `*.localhost` name is refused
+when saving plaintext or unverified settings. Use LDAPS or StartTLS with
+verification for other names.
+
+### Trust an internal CA
+
+There is no per-source CA setting. The controller verifies LDAPS and StartTLS
+against its deployment trust store. To trust a private CA in this Compose stack,
+put its PEM certificate beside the Compose file as `ldap-ca.crt` and create
+`docker-compose.override.yml`:
+
+```yaml
+services:
+  netsody-controller:
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["update-ca-certificates && exec netsody-controller"]
+    volumes:
+      - ./ldap-ca.crt:/usr/local/share/ca-certificates/ldap-ca.crt:ro
+```
+
+Recreate the controller with `docker compose --profile idp up -d`. The override
+adds the CA to the system trust store on each start while keeping the public
+roots in the image. For a non-Compose deployment, add the CA to the system
+trust store the controller reads, or set `SSL_CERT_FILE` to a PEM bundle that
+contains the CA and any other roots the controller needs.
+
+### Directory read access
+
+The bind account, or anonymous reads when no bind DN is set, must be allowed to
+search and read:
+
+- the user base and configured scope, including entries selected by the user
+  filter and the attributes configured for ID, username, email, and display
+  name. The default `entryUUID` ID attribute is operational and may need to be
+  granted explicitly.
+- the group base and group filter when groups are configured, including the
+  group ID, name, and member attributes (`member` for DN members or `memberUid`
+  for usernames).
+- the naming context that contains the user base when the controller looks up
+  an owned person who disappeared from the selection by their ID attribute.
+  Without that access, a person moved outside the user base looks deleted
+  instead of deactivated.
+- paged search results so the controller can read every matching entry beyond
+  the server's size limit. The controller pages to the end and aborts the run on
+  a directory error or size limit.
+
+An LDAP directory can hide entries from a reader without returning an error.
+People the reader can no longer see disappear from the snapshot and are treated
+as gone: their memberships are removed, their devices leave the network, and
+pending invitations are withdrawn. Restore read access before the next sync if
+that access was lost.
+
+### Example: select by group membership
+
+To sync only members of one directory group, use an LDAP filter on an attribute
+your directory maintains on the user entry, such as `memberOf`:
+
+```text
+User base DN      ou=people,dc=example,dc=org
+User scope        subtree
+User filter       (&(objectClass=inetOrgPerson)(memberOf=cn=netsody-users,ou=groups,dc=example,dc=org))
+Email attribute   mail
+Display name      cn
+```
+
+Use the directory's actual membership attribute if it does not provide
+`memberOf`. People who stop matching the filter are deactivated rather than
+removed, so a mistaken filter can be corrected.
+
+### Example: directory with Unix groups
+
+For a directory with POSIX accounts and `posixGroup` entries whose members are
+listed by username in `memberUid`, use `memberUid` as the group member
+attribute so usernames match the configured username attribute:
+
+```text
+User base DN               ou=people,dc=example,dc=org
+User scope                 subtree
+User filter                (objectClass=posixAccount)
+Username attribute         uid
+Email attribute            mail
+Group base DN              ou=groups,dc=example,dc=org
+Group filter               (objectClass=posixGroup)
+Group name attribute       cn
+Group member attribute     memberUid
+```
+
+The configured ID attribute must hold a unique, stable value for each user and
+group. Keep `entryUUID` where the directory provides it. The group settings
+mirror directory groups into network groups; they do not select people. People
+are still selected by the user filter under the user base.
 
 ## Node Geolocation (Optional)
 
