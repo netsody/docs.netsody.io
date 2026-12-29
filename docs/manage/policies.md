@@ -26,7 +26,9 @@ Avoid broad policies that allow all devices to communicate with all other device
 
 ## Directionality
 
-Every policy has one or more sources and one or more destinations. Sources can be groups or individual nodes. Destinations can be groups, individual nodes, or resources.
+Every policy has one or more sources and one or more destinations. Sources can be groups, users, or individual nodes. Destinations can be groups, users, individual nodes, or resources.
+
+A selected user covers every node that user owns in the network, including nodes added later. Nodes without an owner, such as those added with a join key, are not covered. Deactivating the user withdraws the access. Removing the user from the network also removes the selection.
 
 This lets you write policies at the level that matches the intended access: a group can reach another group, selected groups or devices can reach a group of resources, or one specific device can reach one specific resource.
 
