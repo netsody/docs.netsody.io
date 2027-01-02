@@ -52,6 +52,8 @@ When a policy has multiple conditions, all of them must match before the policy 
 
 Conditions are evaluated by the agent on the node that initiates the connection, based on information that node reports about itself. They adapt behavior to the node's current environment and are not a security boundary. The security boundary is the policy itself, which the destination enforces independently. Do not use conditions to keep a compromised node away from a destination.
 
+If the source and destination of a policy overlap, for example `ALL` to `ALL`, its conditions have no effect between nodes that are on both sides.
+
 ## Review checklist
 
 - Does the policy name explain the intent?
